@@ -186,3 +186,54 @@ footer {
 footer a { color: var(--azul); text-decoration: none; font-weight: 600; }
 footer a:hover { text-decoration: underline; }
 footer .aviso { margin-top: 8px; font-size: 13px; opacity: 0.85; }
+
+/* Pronostico a 7 dias */
+.pronostico {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.dia {
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 10px 6px;
+  text-align: center;
+  background: var(--fondo);
+}
+.dia-nombre { font-weight: 700; color: var(--azul); font-size: 14px; }
+.dia-fecha { font-size: 12px; color: var(--texto-suave); }
+.dia-icono { font-size: 26px; margin: 4px 0; }
+.dia-desc { font-size: 12px; color: var(--texto-suave); min-height: 30px; }
+.dia-temp { font-size: 14px; margin-top: 4px; }
+.dia-lluvia { font-size: 12px; color: var(--azul); }
+.dia.dia-medio { border-left: 4px solid #b8860b; }
+.dia.dia-alto  { border-left: 4px solid #b23b1e; }
+.dia.dia-bajo  { border-left: 4px solid #2f7d46; }
+
+/* Mapa */
+.mapa {
+  height: 420px;
+  width: 100%;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  margin-top: 10px;
+  z-index: 0;
+}
+.leyenda {
+  display: flex;
+  gap: 18px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+.leyenda .punto {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.leyenda .verde { background: #2f7d46; }
+.leyenda .amarillo { background: #b8860b; }
+.leyenda .rojo { background: #b23b1e; }

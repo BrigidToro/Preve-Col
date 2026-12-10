@@ -37,6 +37,11 @@ function iniciar() {
   document.getElementById("btn-ubicacion").addEventListener("click", usarMiUbicacion);
   document.getElementById("form-reporte").addEventListener("submit", guardarReporte);
   pintarReportes();
+
+  // Mapa nacional de alertas (carga diferida tras pintar la pagina).
+  if (window.L && document.getElementById("mapa")) {
+    cargarMapa();
+  }
 }
 
 // ---------- Geocoding: buscar municipio por nombre ----------
@@ -102,15 +107,110 @@ async function consultarClima(nombre, lat, lon) {
 
   const url = FORECAST_URL + "?latitude=" + lat + "&longitude=" + lon +
     "&current=temperature_2m,precipitation,wind_speed_10m" +
-    "&daily=precipitation_sum&forecast_days=1&timezone=America%2FBogota";
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum" +
+    "&forecast_days=7&timezone=America%2FBogota";
 
   try {
     const resp = await fetch(url);
     const data = await resp.json();
     clasificarYpintar(nombre, data);
+    pintarPronostico(data);
   } catch (e) {
     caja.mostrar("alto", "Error de conexion", "No se pudo obtener el clima. Intente de nuevo.");
   }
+}
+
+// ---------- Pronostico de 7 dias ----------
+const CODIGOS_WMO = {
+  0: ["Despejado", "\u2600\uFE0F"], 1: ["Mayormente despejado", "\uD83C\uDF24\uFE0F"],
+  2: ["Parcialmente nublado", "\u26C5"], 3: ["Nublado", "\u2601\uFE0F"],
+  45: ["Niebla", "\uD83C\uDF2B\uFE0F"], 48: ["Niebla con escarcha", "\uD83C\uDF2B\uFE0F"],
+  51: ["Llovizna ligera", "\uD83C\uDF26\uFE0F"], 53: ["Llovizna", "\uD83C\uDF26\uFE0F"], 55: ["Llovizna intensa", "\uD83C\uDF26\uFE0F"],
+  61: ["Lluvia ligera", "\uD83C\uDF27\uFE0F"], 63: ["Lluvia", "\uD83C\uDF27\uFE0F"], 65: ["Lluvia fuerte", "\uD83C\uDF27\uFE0F"],
+  80: ["Chubascos", "\uD83C\uDF26\uFE0F"], 81: ["Chubascos fuertes", "\uD83C\uDF27\uFE0F"], 82: ["Chubascos violentos", "\u26C8\uFE0F"],
+  95: ["Tormenta", "\u26C8\uFE0F"], 96: ["Tormenta con granizo", "\u26C8\uFE0F"], 99: ["Tormenta fuerte con granizo", "\u26C8\uFE0F"]
+};
+const DIAS_SEMANA = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
+
+function pintarPronostico(data) {
+  const sec = document.getElementById("pronostico-seccion");
+  const cont = document.getElementById("pronostico");
+  const d = data.daily;
+  if (!d || !d.time) { sec.style.display = "none"; return; }
+
+  sec.style.display = "block";
+  cont.innerHTML = d.time.map(function (iso, i) {
+    const fecha = new Date(iso + "T00:00:00");
+    const dia = (i === 0) ? "Hoy" : DIAS_SEMANA[fecha.getDay()];
+    const cod = CODIGOS_WMO[d.weather_code[i]] || ["\u2014", ""];
+    const lluvia = d.precipitation_sum[i];
+    const clase = lluvia >= 20 ? "dia-alto" : lluvia >= 5 ? "dia-medio" : "dia-bajo";
+    return '<div class="dia ' + clase + '">' +
+      '<p class="dia-nombre">' + dia + '</p>' +
+      '<p class="dia-fecha">' + iso.slice(5) + '</p>' +
+      '<p class="dia-icono">' + cod[1] + '</p>' +
+      '<p class="dia-desc">' + cod[0] + '</p>' +
+      '<p class="dia-temp"><b>' + Math.round(d.temperature_2m_max[i]) + '&deg;</b> / ' +
+        Math.round(d.temperature_2m_min[i]) + '&deg;</p>' +
+      '<p class="dia-lluvia">' + lluvia.toFixed(1) + ' mm</p>' +
+      '</div>';
+  }).join("");
+}
+
+// ---------- Mapa de Colombia con alertas ----------
+// Una ciudad representativa por departamento (lat, lon).
+const PUNTOS_MAPA = [
+  ["Leticia", -4.215, -69.941], ["Medellin", 6.244, -75.581], ["Arauca", 7.084, -70.759],
+  ["Barranquilla", 10.968, -74.781], ["Cartagena", 10.391, -75.479], ["Tunja", 5.535, -73.368],
+  ["Manizales", 5.070, -75.520], ["Florencia", 1.614, -75.606], ["Yopal", 5.338, -72.395],
+  ["Popayan", 2.444, -76.614], ["Valledupar", 10.463, -73.253], ["Quibdo", 5.694, -76.658],
+  ["Monteria", 8.748, -75.881], ["Bogota", 4.711, -74.072], ["Inirida", 3.865, -67.924],
+  ["San Jose del Guaviare", 2.572, -72.639], ["Neiva", 2.936, -75.280], ["Riohacha", 11.544, -72.907],
+  ["Santa Marta", 11.241, -74.199], ["Villavicencio", 4.142, -73.629], ["Pasto", 1.214, -77.278],
+  ["Cucuta", 7.894, -72.504], ["Mocoa", 1.150, -76.647], ["Armenia", 4.535, -75.681],
+  ["Pereira", 4.814, -75.695], ["San Andres", 12.584, -81.701], ["Bucaramanga", 7.120, -73.126],
+  ["Sincelejo", 9.304, -75.397], ["Ibague", 4.439, -75.232], ["Cali", 3.452, -76.532],
+  ["Mitu", 1.197, -70.173], ["Puerto Carreno", 6.189, -67.486]
+];
+
+let mapaCargado = false;
+
+async function cargarMapa() {
+  if (mapaCargado) return;
+  mapaCargado = true;
+
+  const map = L.map("mapa").setView([4.6, -74.1], 5);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap",
+    maxZoom: 10
+  }).addTo(map);
+
+  const estado = document.getElementById("mapa-estado");
+  estado.textContent = "Consultando el clima de los 32 departamentos...";
+
+  // Consultas en lotes pequenos para no saturar.
+  let hechos = 0;
+  for (const [nombre, lat, lon] of PUNTOS_MAPA) {
+    try {
+      const url = FORECAST_URL + "?latitude=" + lat + "&longitude=" + lon +
+        "&daily=precipitation_sum&forecast_days=1&timezone=America%2FBogota";
+      const resp = await fetch(url);
+      const data = await resp.json();
+      const lluvia = (data.daily && data.daily.precipitation_sum) ? data.daily.precipitation_sum[0] : 0;
+      const nivel = lluvia >= 20 ? "alto" : lluvia >= 5 ? "medio" : "bajo";
+      const color = nivel === "alto" ? "#b23b1e" : nivel === "medio" ? "#b8860b" : "#2f7d46";
+
+      L.circleMarker([lat, lon], {
+        radius: 8, color: "#fff", weight: 1.5, fillColor: color, fillOpacity: 0.9
+      }).addTo(map).bindPopup(
+        "<b>" + nombre + "</b><br>" + NIVELES[nivel].titulo +
+        "<br>Lluvia hoy: " + lluvia.toFixed(1) + " mm"
+      );
+    } catch (e) { /* omite un punto que falle */ }
+    hechos++;
+    estado.textContent = "Cargando alertas del mapa (" + hechos + "/" + PUNTOS_MAPA.length + ")...";
+  }
+  estado.textContent = "Mapa actualizado con el riesgo de hoy por departamento.";
 }
 
 function clasificarYpintar(nombre, data) {

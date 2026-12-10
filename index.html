@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Prevé-Col: sistema web de alertas tempranas por riesgo climático para cualquier municipio de Colombia. Datos de clima en tiempo real." />
   <title>Prevé-Col · Sistema de alertas tempranas por riesgo climático</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="style.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -36,6 +38,24 @@
              placeholder="Ej.: Chaparral, Pueblo Bello, Jericó..." aria-label="Buscar municipio" />
       <div id="resultados" class="resultados" aria-live="polite"></div>
       <div id="alerta" class="caja-alerta" style="display:none" aria-live="polite"></div>
+    </section>
+
+    <section id="pronostico-seccion" class="bloque" style="display:none">
+      <h2>Pronóstico a 7 días</h2>
+      <p>Evolución prevista del clima para la ubicación consultada.</p>
+      <div id="pronostico" class="pronostico"></div>
+    </section>
+
+    <section class="bloque">
+      <h2>Mapa nacional de riesgo (hoy)</h2>
+      <p>Riesgo por precipitación en un municipio de cada departamento. Toque un punto para ver el detalle.</p>
+      <div id="mapa" class="mapa"></div>
+      <p id="mapa-estado" class="estado">Iniciando mapa...</p>
+      <div class="leyenda">
+        <span><i class="punto verde"></i> Bajo</span>
+        <span><i class="punto amarillo"></i> Medio</span>
+        <span><i class="punto rojo"></i> Alto</span>
+      </div>
     </section>
 
     <section class="bloque emergencias">
