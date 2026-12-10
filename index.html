@@ -3,94 +3,105 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Prevé-Col · Alertas para Colombia</title>
+  <meta name="description" content="Prevé-Col: sistema web de alertas tempranas por riesgo climático para cualquier municipio de Colombia. Datos de clima en tiempo real." />
+  <title>Prevé-Col · Sistema de alertas tempranas por riesgo climático</title>
   <link rel="stylesheet" href="style.css" />
   <script src="app.js" defer></script>
 </head>
 <body>
 
   <header class="hero">
-    <div class="logo">🛡️</div>
+    <p class="kicker">Sistema de alertas tempranas</p>
     <h1>Prevé-Col</h1>
-    <p class="lema">Avisar antes de que pase. Para toda Colombia.</p>
-    <span class="bandera">🇨🇴</span>
+    <p class="lema">Monitoreo de riesgo climático en tiempo real para Colombia.</p>
   </header>
 
   <main>
 
     <section class="bloque">
-      <h2>¿Qué es Prevé-Col?</h2>
+      <h2>Descripción</h2>
       <p>
-        Una app de alertas para todo el país. Avisa a tiempo sobre lluvias
-        fuertes, deslizamientos, ríos crecidos y cortes de servicios.
-        Una alerta a tiempo puede salvar vidas.
+        Prevé-Col es una aplicación web que consulta datos meteorológicos en
+        tiempo real y los traduce en un nivel de riesgo con recomendaciones de
+        acción. Cubre cualquier municipio del país mediante búsqueda por nombre
+        y geolocalización. No requiere instalación ni registro.
       </p>
     </section>
 
     <section class="bloque buscador">
-      <h2>🔎 Mira el clima real de tu ciudad</h2>
-      <p>Primero elige tu departamento, luego tu ciudad:</p>
-      <button id="btn-ubicacion" type="button" class="boton boton-ubicacion">📍 Usar mi ubicación</button>
-      <select id="depto" class="selector">
-        <option value="">— Elige tu departamento —</option>
-      </select>
-      <select id="ciudad" class="selector" disabled>
-        <option value="">— Elige tu ciudad —</option>
-      </select>
-      <div id="alerta" class="caja-alerta" style="display:none"></div>
+      <h2>Consultar riesgo por municipio</h2>
+      <p>Escriba el nombre de su municipio (cualquiera de Colombia) o use su ubicación.</p>
+      <button id="btn-ubicacion" type="button" class="boton secundario">Usar mi ubicación</button>
+      <input id="busqueda" type="search" class="campo" autocomplete="off"
+             placeholder="Ej.: Chaparral, Pueblo Bello, Jericó..." aria-label="Buscar municipio" />
+      <div id="resultados" class="resultados" aria-live="polite"></div>
+      <div id="alerta" class="caja-alerta" style="display:none" aria-live="polite"></div>
     </section>
 
-    <section class="bloque reportes">
-      <h2>📢 Reporta un peligro</h2>
-      <p>¿Viste algo peligroso? Avisa a los demás:</p>
-      <form id="form-reporte" class="form-reporte">
-        <input id="r-lugar" type="text" placeholder="¿Dónde? (ej: Barrio San José, Cali)" maxlength="60" required />
-        <textarea id="r-texto" placeholder="¿Qué viste? (ej: El río está muy crecido)" maxlength="200" required></textarea>
-        <button type="submit" class="boton">Enviar reporte</button>
-      </form>
-      <h3 class="titulo-lista">Reportes recientes</h3>
-      <div id="lista-reportes"></div>
-      <p class="nota-reportes">Los reportes se guardan solo en este dispositivo.</p>
+    <section class="bloque emergencias">
+      <h2>Líneas de emergencia en Colombia</h2>
+      <p>Números oficiales de atención. Verifique el servicio vigente en su región.</p>
+      <table class="tabla-emergencias">
+        <thead>
+          <tr><th>Servicio</th><th>Número</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Línea única de emergencias (Policía, salud, bomberos)</td><td><a href="tel:123">123</a></td></tr>
+          <tr><td>Bomberos</td><td><a href="tel:119">119</a></td></tr>
+          <tr><td>Cruz Roja Colombiana (ambulancias)</td><td><a href="tel:132">132</a></td></tr>
+          <tr><td>Defensa Civil</td><td><a href="tel:144">144</a></td></tr>
+          <tr><td>Gestión del Riesgo de Desastres (UNGRD)</td><td><a href="https://portal.gestiondelriesgo.gov.co" target="_blank" rel="noopener">gestiondelriesgo.gov.co</a></td></tr>
+          <tr><td>Pronósticos y alertas (IDEAM)</td><td><a href="https://www.ideam.gov.co" target="_blank" rel="noopener">ideam.gov.co</a></td></tr>
+        </tbody>
+      </table>
     </section>
 
     <section class="bloque">
-      <h2>¿Qué avisa?</h2>
-      <div class="tarjetas">
-        <div class="tarjeta"><span>🌧️</span><h3>Lluvias</h3><p>Cuándo viene una lluvia fuerte.</p></div>
-        <div class="tarjeta"><span>⛰️</span><h3>Deslizamientos</h3><p>Peligro en los cerros.</p></div>
-        <div class="tarjeta"><span>🌊</span><h3>Ríos</h3><p>Cuando el río sube mucho.</p></div>
-        <div class="tarjeta"><span>💡</span><h3>Servicios</h3><p>Cortes de luz y agua.</p></div>
-      </div>
+      <h2>Fenómenos monitoreados</h2>
+      <table class="tabla-fenomenos">
+        <thead>
+          <tr><th>Fenómeno</th><th>Indicador</th><th>Acción sugerida</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Precipitación</td><td>Lluvia acumulada en 24 h</td><td>Alerta por inundación o deslizamiento</td></tr>
+          <tr><td>Viento</td><td>Velocidad del viento</td><td>Alerta por vendavales</td></tr>
+          <tr><td>Temperatura</td><td>Temperatura actual</td><td>Contexto de las condiciones</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bloque reportes">
+      <h2>Reportes ciudadanos</h2>
+      <p>Registre una condición de riesgo observada. Los reportes se almacenan localmente en este dispositivo.</p>
+      <form id="form-reporte" class="form-reporte">
+        <label for="r-lugar">Ubicación</label>
+        <input id="r-lugar" type="text" placeholder="Barrio y municipio" maxlength="60" required />
+        <label for="r-texto">Descripción</label>
+        <textarea id="r-texto" placeholder="Describa lo observado (ej.: creciente del río, vía obstruida)" maxlength="200" required></textarea>
+        <button type="submit" class="boton">Registrar reporte</button>
+      </form>
+      <h3 class="titulo-lista">Reportes registrados</h3>
+      <div id="lista-reportes"></div>
     </section>
 
     <section class="bloque pasos">
-      <h2>¿Cómo funciona?</h2>
+      <h2>Funcionamiento</h2>
       <ol>
-        <li>Eliges tu departamento y tu ciudad (o usas tu ubicación).</li>
-        <li>La app consulta el clima real en tiempo real.</li>
-        <li>Te muestra una alerta de color según el riesgo.</li>
-        <li>Sales a un lugar seguro a tiempo.</li>
+        <li>Se busca el municipio por nombre o se usa la geolocalización del navegador.</li>
+        <li>La aplicación consulta la API de Open-Meteo con las coordenadas obtenidas.</li>
+        <li>Se clasifica el riesgo (bajo, medio o alto) según umbrales de lluvia y viento.</li>
+        <li>Se muestra el nivel, las métricas y la recomendación de acción.</li>
       </ol>
-    </section>
-
-    <section class="bloque centro">
-      <h2>¿Por qué lo hago?</h2>
-      <p class="frase">
-        “Quiero que la tecnología proteja a mi país.
-        Un proyecto pequeño puede cuidar a toda una nación.”
-      </p>
-      <p class="autora">— Brigid, desde Colombia</p>
     </section>
 
   </main>
 
   <footer>
-    <p>Hecho con ❤️ por
-      <a href="https://github.com/BrigidToro" target="_blank">Brigid Toro</a>
+    <p>Prevé-Col · Desarrollado por
+      <a href="https://github.com/BrigidToro" target="_blank" rel="noopener">Brigid Toro</a> ·
+      <a href="https://www.linkedin.com/in/brigid-vanesa-toro-males-8b37092a6" target="_blank" rel="noopener">LinkedIn</a>
     </p>
-    <p>
-      <a href="https://www.linkedin.com/in/brigid-vanesa-toro-males-8b37092a6" target="_blank">LinkedIn</a>
-    </p>
+    <p class="aviso">Datos meteorológicos: Open-Meteo. Proyecto académico sin carácter de alerta oficial.</p>
   </footer>
 
 </body>
