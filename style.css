@@ -179,3 +179,11 @@ footer a:hover { text-decoration: underline; }
 .reporte .r-fecha { font-size: 13px; opacity: 0.7; }
 .vacio { opacity: 0.7; font-style: italic; }
 .nota-reportes { font-size: 13px; opacity: 0.7; margin-top: 12px; }
+
+/* Botón de ubicación */
+.boton-ubicacion {
+  width: 100%;
+  margin-bottom: 12px;
+  background: var(--rojo);
+}
+.boton-ubicacion:hover { background: #c23f1d; }
