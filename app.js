@@ -682,19 +682,14 @@ async function cargarNubesPais(map, btn) {
         const p = trozo[j];
         const cur = d.current || {};
         const pr = cur.precipitation || 0;
-        const cc = cur.cloud_cover;
         const color = colorIntensidadLluvia(pr);
-        if (color) {
-          // Hay lluvia: celda de color segun intensidad.
-          L.rectangle([[p[0] - h, p[1] - h], [p[0] + h, p[1] + h]], {
-            stroke: false, fillColor: color, fillOpacity: 0.75
-          }).bindPopup("Lluvia: " + pr.toFixed(1) + " mm/h").addTo(grupo);
-        } else if (cc != null && cc >= 60) {
-          // Sin lluvia pero muy nublado: gris tenue, para ver las nubes.
-          L.rectangle([[p[0] - h, p[1] - h], [p[0] + h, p[1] + h]], {
-            stroke: false, fillColor: "#b8c2cc", fillOpacity: 0.18 + (cc / 100) * 0.22
-          }).bindPopup("Nublado: " + Math.round(cc) + "%").addTo(grupo);
-        }
+        if (!color) return; // solo se pinta donde LLUEVE (mas limpio)
+        // Circulo suave = mancha de lluvia (no un cuadro duro). Radio segun intensidad.
+        const radio = 28000 + Math.min(pr, 20) * 2500;
+        L.circle([p[0], p[1]], {
+          radius: radio, stroke: false, fillColor: color,
+          fillOpacity: 0.35 + Math.min(pr, 20) / 20 * 0.35
+        }).bindPopup("Lluvia: " + pr.toFixed(1) + " mm/h").addTo(grupo);
       });
       btn.textContent = "Cargando lluvia... " + Math.min(i + LOTE, rejilla.length) + "/" + rejilla.length;
     }
