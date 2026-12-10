@@ -281,7 +281,7 @@ function pintarCapasMapa(nombre, lat, lon, data) {
     Math.round(temp) + " &deg;C &middot; " + lluvia.toFixed(1) + " mm de lluvia"
   ).openPopup();
 
-  MAPA.setView(p, 8);
+  MAPA.flyTo(p, 9, { duration: 1.2 }); // acercamiento suave al municipio
   document.getElementById("mapa").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
@@ -368,17 +368,21 @@ const PUNTOS_MAPA = [
 let mapaCargado = false;
 let MAPA = null;            // instancia Leaflet, accesible desde geolocalizacion
 let marcadorUsuario = null; // marcador de "mi ubicacion"
+const LIMITES_COLOMBIA = L.latLngBounds([-4.3, -79.1], [13.5, -66.8]);
 
 async function cargarMapa() {
   if (mapaCargado) return;
   mapaCargado = true;
 
-  const map = L.map("mapa").setView([4.6, -74.1], 5);
+  const map = L.map("mapa");
   MAPA = map;
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap",
     maxZoom: 12
   }).addTo(map);
+
+  // Encuadra TODO Colombia al abrir.
+  map.fitBounds(LIMITES_COLOMBIA);
 
   // Capa de radar real (nubes/lluvia) de RainViewer, activable con un boton.
   prepararRadar(map);
@@ -573,6 +577,11 @@ async function activarRadar(map, btn) {
 
 // ---------- Botones para prender/apagar mis capas locales ----------
 function configurarCapas() {
+  const bPais = document.getElementById("btn-pais");
+  if (bPais) bPais.addEventListener("click", function () {
+    if (MAPA) MAPA.flyToBounds(LIMITES_COLOMBIA, { duration: 1.2 });
+  });
+
   const bCalor = document.getElementById("btn-calor");
   const bLluvia = document.getElementById("btn-lluvia-capa");
   if (bCalor) bCalor.addEventListener("click", function () {
