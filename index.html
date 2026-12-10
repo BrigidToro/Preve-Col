@@ -7,12 +7,31 @@
   <title>Prevé-Col · Sistema de alertas tempranas por riesgo climático</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="style.css" />
+  <script>
+    // Aplica el tema guardado antes de pintar, para evitar parpadeo.
+    (function () {
+      var t = localStorage.getItem("preve_tema");
+      if (!t) {
+        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
+      }
+      document.documentElement.setAttribute("data-tema", t);
+    })();
+  </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
 
+  <nav class="topbar">
+    <div class="marca">
+      <img src="logo.svg" alt="Logo Prevé-Col" />
+      <span class="marca-txt">Prevé-Col</span>
+    </div>
+    <button id="btn-tema" class="btn-tema" type="button" aria-label="Cambiar tema">🌙 Oscuro</button>
+  </nav>
+
   <header class="hero">
+    <img class="logo-grande" src="logo.svg" alt="" />
     <p class="kicker">Sistema de alertas tempranas</p>
     <h1>Prevé-Col</h1>
     <p class="lema">Monitoreo de riesgo climático en tiempo real para Colombia.</p>

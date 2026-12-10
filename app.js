@@ -31,6 +31,8 @@ function debounce(fn, ms) {
 }
 
 function iniciar() {
+  configurarTema();
+
   const input = document.getElementById("busqueda");
   input.addEventListener("input", debounce(buscarMunicipios, 350));
 
@@ -42,6 +44,24 @@ function iniciar() {
   if (window.L && document.getElementById("mapa")) {
     cargarMapa();
   }
+}
+
+// ---------- Tema claro / oscuro ----------
+function configurarTema() {
+  const btn = document.getElementById("btn-tema");
+  actualizarBotonTema(btn);
+  btn.addEventListener("click", function () {
+    const actual = document.documentElement.getAttribute("data-tema");
+    const nuevo = actual === "oscuro" ? "claro" : "oscuro";
+    document.documentElement.setAttribute("data-tema", nuevo);
+    localStorage.setItem("preve_tema", nuevo);
+    actualizarBotonTema(btn);
+  });
+}
+
+function actualizarBotonTema(btn) {
+  const oscuro = document.documentElement.getAttribute("data-tema") === "oscuro";
+  btn.textContent = oscuro ? "\u2600\uFE0F Claro" : "\uD83C\uDF19 Oscuro";
 }
 
 // ---------- Geocoding: buscar municipio por nombre ----------
