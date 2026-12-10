@@ -95,3 +95,32 @@ footer {
 }
 footer a { color: var(--amarillo); text-decoration: none; font-weight: bold; }
 footer a:hover { text-decoration: underline; }
+
+/* Buscador de ciudad */
+.selector {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 17px;
+  border: 2px solid var(--azul);
+  border-radius: 12px;
+  background: var(--blanco);
+  color: var(--texto);
+  cursor: pointer;
+  margin-top: 6px;
+}
+.selector:focus { outline: 3px solid var(--amarillo); }
+
+/* Caja de alerta */
+.caja-alerta {
+  margin-top: 18px;
+  padding: 20px 22px;
+  border-radius: 12px;
+}
+.caja-alerta h3 { font-size: 22px; margin-bottom: 6px; }
+.caja-alerta p { font-size: 16px; margin: 4px 0; }
+.caja-alerta .alerta-tipo { font-weight: bold; font-size: 18px; }
+.caja-alerta .alerta-emergencia { margin-top: 12px; font-weight: bold; }
+.caja-alerta .alerta-emergencia a {
+  color: inherit;
+  text-decoration: underline;
+}

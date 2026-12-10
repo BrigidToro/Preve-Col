@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prevé-Col · Alertas para Colombia</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="app.js" defer></script>
 </head>
 <body>
 
@@ -24,6 +25,15 @@
         fuertes, deslizamientos, ríos crecidos y cortes de servicios.
         Una alerta a tiempo puede salvar vidas.
       </p>
+    </section>
+
+    <section class="bloque buscador">
+      <h2>🔎 Mira la alerta de tu ciudad</h2>
+      <p>Elige tu ciudad y verás el aviso del día:</p>
+      <select id="ciudad" class="selector">
+        <option value="">— Elige tu ciudad —</option>
+      </select>
+      <div id="alerta" class="caja-alerta" style="display:none"></div>
     </section>
 
     <section class="bloque">
