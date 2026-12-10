@@ -633,7 +633,7 @@ let capaDeslizamientos = null;
 // --- 1) LLUVIA en todo Colombia: malla densa coloreada por INTENSIDAD de lluvia ---
 // Open-Meteo da lluvia en cualquier punto, asi que cubre TODO el pais (sin huecos
 // como el radar). Rejilla cada ~0.5 grados.
-const PASO_REJILLA = 0.5;
+const PASO_REJILLA = 1.0; // ~1 grado: cubre todo el pais sin exceder el limite de la API
 function generarRejilla() {
   const puntos = [];
   for (let lat = -4.0; lat <= 13.0; lat += PASO_REJILLA) {
