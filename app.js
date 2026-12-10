@@ -384,8 +384,12 @@ async function cargarMapa() {
   // Encuadra TODO Colombia al abrir.
   map.fitBounds(LIMITES_COLOMBIA);
 
-  // Capa de radar real (nubes/lluvia) de RainViewer, activable con un boton.
+  // Radar RainViewer (activable; cubre solo donde hay radar).
   prepararRadar(map);
+
+  // Capa de LLUVIA por malla sobre TODO Colombia: se enciende sola al abrir.
+  const btnNubes = document.getElementById("btn-nubes-pais");
+  if (btnNubes) cargarNubesPais(map, btnNubes).catch(() => {});
 
   const estado = document.getElementById("mapa-estado");
   estado.textContent = "Consultando el clima de los 32 departamentos...";
@@ -540,9 +544,6 @@ async function prepararRadar(map) {
   const btn = document.getElementById("btn-radar");
   if (!btn) return;
 
-  // Enciende el radar automaticamente al abrir, para que siempre se vean las nubes.
-  activarRadar(map, btn).catch(() => {});
-
   btn.addEventListener("click", function () {
     if (radarActivo) {
       if (capaRadar) { map.removeLayer(capaRadar); capaRadar = null; }
@@ -629,16 +630,29 @@ let capaNubesPais = null;
 let capaSismos = null;
 let capaDeslizamientos = null;
 
-// --- 1) NUBES en todo Colombia: malla de puntos coloreada por nubosidad real ---
-// Rejilla cada ~0.8 grados sobre el territorio continental de Colombia.
+// --- 1) LLUVIA en todo Colombia: malla densa coloreada por INTENSIDAD de lluvia ---
+// Open-Meteo da lluvia en cualquier punto, asi que cubre TODO el pais (sin huecos
+// como el radar). Rejilla cada ~0.5 grados.
+const PASO_REJILLA = 0.5;
 function generarRejilla() {
   const puntos = [];
-  for (let lat = -3.5; lat <= 12.5; lat += 0.8) {
-    for (let lon = -78.5; lon <= -67.5; lon += 0.8) {
+  for (let lat = -4.0; lat <= 13.0; lat += PASO_REJILLA) {
+    for (let lon = -79.0; lon <= -67.0; lon += PASO_REJILLA) {
       puntos.push([lat, lon]);
     }
   }
   return puntos;
+}
+
+// Color segun intensidad de lluvia (mm/h actuales), estilo radar meteorologico.
+function colorIntensidadLluvia(mm) {
+  if (mm <= 0)    return null;        // sin lluvia: no se pinta
+  if (mm < 0.5)   return "#a8e6a3";   // muy ligera - verde claro
+  if (mm < 2)     return "#4fb04f";   // ligera - verde
+  if (mm < 5)     return "#f2d24b";   // moderada - amarillo
+  if (mm < 10)    return "#f0932b";   // fuerte - naranja
+  if (mm < 20)    return "#e4572e";   // muy fuerte - rojo
+  return "#8e1b8e";                    // torrencial - violeta
 }
 
 async function cargarNubesPais(map, btn) {
@@ -647,36 +661,48 @@ async function cargarNubesPais(map, btn) {
     else { capaNubesPais.addTo(map); btn.classList.add("activo"); }
     return;
   }
-  btn.textContent = "Cargando nubes...";
+  btn.textContent = "Cargando lluvia...";
   const rejilla = generarRejilla();
   const grupo = L.layerGroup();
+  const h = PASO_REJILLA / 2;
 
-  // Open-Meteo admite varias coordenadas en una sola peticion (separadas por coma).
-  const lats = rejilla.map(p => p[0].toFixed(2)).join(",");
-  const lons = rejilla.map(p => p[1].toFixed(2)).join(",");
+  // Open-Meteo admite muchas coordenadas en una peticion (en lotes por si son demasiadas).
   try {
-    const url = FORECAST_URL + "?latitude=" + lats + "&longitude=" + lons +
-      "&current=cloud_cover,precipitation&timezone=America%2FBogota";
-    const resp = await fetch(url);
-    const data = await resp.json();
-    const arr = Array.isArray(data) ? data : [data];
-    arr.forEach(function (d, i) {
-      const cc = d.current ? d.current.cloud_cover : null;
-      const pr = d.current ? d.current.precipitation : 0;
-      if (cc == null) return;
-      // Color: claro = despejado, gris/azul = nublado/lluvia.
-      const opad = 0.12 + (cc / 100) * 0.5;
-      const color = pr > 0.3 ? "#3f6fb0" : "#9fb0c3";
-      L.rectangle(
-        [[rejilla[i][0] - 0.4, rejilla[i][1] - 0.4], [rejilla[i][0] + 0.4, rejilla[i][1] + 0.4]],
-        { stroke: false, fillColor: color, fillOpacity: opad }
-      ).bindPopup("Nubosidad: " + Math.round(cc) + "%" + (pr > 0 ? "<br>Lluvia: " + pr + " mm" : "")).addTo(grupo);
-    });
+    const LOTE = 200;
+    for (let i = 0; i < rejilla.length; i += LOTE) {
+      const trozo = rejilla.slice(i, i + LOTE);
+      const lats = trozo.map(p => p[0].toFixed(2)).join(",");
+      const lons = trozo.map(p => p[1].toFixed(2)).join(",");
+      const url = FORECAST_URL + "?latitude=" + lats + "&longitude=" + lons +
+        "&current=precipitation,cloud_cover&timezone=America%2FBogota";
+      const resp = await fetch(url);
+      const data = await resp.json();
+      const arr = Array.isArray(data) ? data : [data];
+      arr.forEach(function (d, j) {
+        const p = trozo[j];
+        const cur = d.current || {};
+        const pr = cur.precipitation || 0;
+        const cc = cur.cloud_cover;
+        const color = colorIntensidadLluvia(pr);
+        if (color) {
+          // Hay lluvia: celda de color segun intensidad.
+          L.rectangle([[p[0] - h, p[1] - h], [p[0] + h, p[1] + h]], {
+            stroke: false, fillColor: color, fillOpacity: 0.75
+          }).bindPopup("Lluvia: " + pr.toFixed(1) + " mm/h").addTo(grupo);
+        } else if (cc != null && cc >= 60) {
+          // Sin lluvia pero muy nublado: gris tenue, para ver las nubes.
+          L.rectangle([[p[0] - h, p[1] - h], [p[0] + h, p[1] + h]], {
+            stroke: false, fillColor: "#b8c2cc", fillOpacity: 0.18 + (cc / 100) * 0.22
+          }).bindPopup("Nublado: " + Math.round(cc) + "%").addTo(grupo);
+        }
+      });
+      btn.textContent = "Cargando lluvia... " + Math.min(i + LOTE, rejilla.length) + "/" + rejilla.length;
+    }
     capaNubesPais = grupo.addTo(map);
     btn.classList.add("activo");
-    btn.textContent = "Nubes en todo Colombia";
+    btn.textContent = "Lluvia en todo Colombia";
   } catch (e) {
-    btn.textContent = "Nubes en todo Colombia";
+    btn.textContent = "Lluvia en todo Colombia";
   }
 }
 

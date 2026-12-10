@@ -85,14 +85,21 @@
         <div id="mapa" class="mapa"></div>
         <aside class="capas-panel">
           <p class="capas-titulo">Capas</p>
-          <button id="btn-nubes-pais" type="button" class="capa-btn">Nubes en todo Colombia</button>
+          <button id="btn-nubes-pais" type="button" class="capa-btn">Lluvia en todo Colombia</button>
           <button id="btn-radar" type="button" class="capa-btn">Radar de lluvia (satélite)</button>
           <button id="btn-sismos" type="button" class="capa-btn">Terremotos (USGS, 30 días)</button>
           <button id="btn-deslizamientos" type="button" class="capa-btn">Posibles deslizamientos</button>
           <button id="btn-lluvia-capa" type="button" class="capa-btn">Posibilidad de lluvia</button>
           <button id="btn-calor" type="button" class="capa-btn">Mapa de calor</button>
           <button id="btn-pais" type="button" class="capa-btn">Ver todo Colombia</button>
-          <p class="capas-ayuda">Elija un municipio y active una capa. El radar muestra nubes reales conectadas a estaciones meteorológicas (RainViewer).</p>
+          <p class="capas-ayuda">La capa "Lluvia en todo Colombia" cubre el país completo con la intensidad real de lluvia (datos Open-Meteo). El radar RainViewer solo cubre donde hay radar.</p>
+          <div class="leyenda-lluvia">
+            <span><i style="background:#4fb04f"></i> Ligera</span>
+            <span><i style="background:#f2d24b"></i> Moderada</span>
+            <span><i style="background:#f0932b"></i> Fuerte</span>
+            <span><i style="background:#e4572e"></i> Muy fuerte</span>
+            <span><i style="background:#8e1b8e"></i> Torrencial</span>
+          </div>
         </aside>
       </div>
       <p id="mapa-estado" class="estado">Iniciando mapa...</p>
