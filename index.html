@@ -51,8 +51,17 @@
 
     <section class="bloque buscador">
       <h2>Consultar riesgo por municipio</h2>
-      <p>Escriba el nombre de su municipio (cualquiera de Colombia) o use su ubicación.</p>
+      <p>Filtre por departamento y municipio, busque cualquier municipio por nombre, o use su ubicación.</p>
       <button id="btn-ubicacion" type="button" class="boton secundario">Usar mi ubicación</button>
+      <div class="filtros">
+        <select id="depto" class="campo">
+          <option value="">— Seleccione un departamento —</option>
+        </select>
+        <select id="municipio" class="campo" disabled>
+          <option value="">— Seleccione un municipio —</option>
+        </select>
+      </div>
+      <p class="separador">o busque por nombre</p>
       <input id="busqueda" type="search" class="campo" autocomplete="off"
              placeholder="Ej.: Chaparral, Pueblo Bello, Jericó..." aria-label="Buscar municipio" />
       <div id="resultados" class="resultados" aria-live="polite"></div>
