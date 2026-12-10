@@ -95,9 +95,25 @@ function usarMiUbicacion() {
   }
   caja.cargando("Obteniendo su ubicacion...");
   navigator.geolocation.getCurrentPosition(
-    pos => consultarClima("Su ubicacion actual", pos.coords.latitude.toFixed(4), pos.coords.longitude.toFixed(4)),
-    ()  => caja.mostrar("medio", "Permiso denegado", "No se concedio acceso a la ubicacion. Use el buscador.")
+    function (pos) {
+      const lat = pos.coords.latitude.toFixed(4);
+      const lon = pos.coords.longitude.toFixed(4);
+      consultarClima("Su ubicacion actual", lat, lon);
+      centrarMapaEnUsuario(lat, lon);
+    },
+    () => caja.mostrar("medio", "Permiso denegado", "No se concedio acceso a la ubicacion. Use el buscador.")
   );
+}
+
+// Centra el mapa en la ubicacion del usuario y marca su posicion.
+function centrarMapaEnUsuario(lat, lon) {
+  if (!MAPA) return;
+  const p = [parseFloat(lat), parseFloat(lon)];
+  MAPA.setView(p, 9); // zoom a nivel departamento/ciudad
+  if (marcadorUsuario) { MAPA.removeLayer(marcadorUsuario); }
+  marcadorUsuario = L.marker(p).addTo(MAPA).bindPopup("<b>Su ubicacion</b>").openPopup();
+  // Lleva la vista al mapa para que se vea el cambio.
+  document.getElementById("mapa").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 // ---------- Forecast: clima real por coordenadas ----------
@@ -174,15 +190,18 @@ const PUNTOS_MAPA = [
 ];
 
 let mapaCargado = false;
+let MAPA = null;            // instancia Leaflet, accesible desde geolocalizacion
+let marcadorUsuario = null; // marcador de "mi ubicacion"
 
 async function cargarMapa() {
   if (mapaCargado) return;
   mapaCargado = true;
 
   const map = L.map("mapa").setView([4.6, -74.1], 5);
+  MAPA = map;
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap",
-    maxZoom: 10
+    maxZoom: 12
   }).addTo(map);
 
   const estado = document.getElementById("mapa-estado");
