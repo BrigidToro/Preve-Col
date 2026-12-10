@@ -218,9 +218,73 @@ async function consultarClima(nombre, lat, lon) {
     const data = await resp.json();
     clasificarYpintar(nombre, data);
     pintarPronostico(data);
+    pintarCapasMapa(nombre, lat, lon, data);
   } catch (e) {
     caja.mostrar("alto", "Error de conexion", "No se pudo obtener el clima. Intente de nuevo.");
   }
+}
+
+// ---------- Capas visuales del mapa: nubes y calor ----------
+let capaNubes = null;
+let capaCalor = null;
+let marcadorConsulta = null;
+
+function pintarCapasMapa(nombre, lat, lon, data) {
+  if (!MAPA) return;
+  const p = [parseFloat(lat), parseFloat(lon)];
+  const cur = data.current || {};
+  const temp = cur.temperature_2m;               // grados C
+  const lluvia = (data.daily && data.daily.precipitation_sum) ? data.daily.precipitation_sum[0] : 0;
+
+  // Limpiar capas previas
+  [capaNubes, capaCalor, marcadorConsulta].forEach(c => { if (c) MAPA.removeLayer(c); });
+
+  // --- Capa de CALOR: halo cuyo color va de amarillo (fresco) a rojo (calor) ---
+  const colorCalor = colorPorTemperatura(temp);
+  capaCalor = L.circle(p, {
+    radius: 22000, stroke: false, fillColor: colorCalor, fillOpacity: 0.28
+  }).addTo(MAPA);
+
+  // --- Capa de NUBES/LLUVIA: circulo claro (seco) a azul oscuro (mucha lluvia) ---
+  const colorNube = colorPorLluvia(lluvia);
+  capaNubes = L.circle(p, {
+    radius: 11000, color: "#ffffff", weight: 1,
+    fillColor: colorNube, fillOpacity: 0.55
+  }).addTo(MAPA);
+
+  // Marcador central con el dato
+  marcadorConsulta = L.marker(p).addTo(MAPA).bindPopup(
+    "<b>" + escaparHtmlPopup(nombre) + "</b><br>" +
+    Math.round(temp) + " &deg;C &middot; " + lluvia.toFixed(1) + " mm de lluvia"
+  ).openPopup();
+
+  MAPA.setView(p, 8);
+  document.getElementById("mapa").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+// Escala de calor: < 10 azulado, 10-20 amarillo, 20-28 naranja, > 28 rojo.
+function colorPorTemperatura(t) {
+  if (t == null) return "#f6c453";
+  if (t < 10) return "#6ea8fe";
+  if (t < 18) return "#ffe08a";
+  if (t < 24) return "#ffb454";
+  if (t < 30) return "#ff7a45";
+  return "#e4572e";
+}
+
+// Escala de lluvia: seco claro -> mucha lluvia azul oscuro.
+function colorPorLluvia(mm) {
+  if (mm < 1)  return "#eaf2fb";
+  if (mm < 5)  return "#b9d4f1";
+  if (mm < 10) return "#7bb0e0";
+  if (mm < 20) return "#4484c9";
+  return "#1f4e9c";
+}
+
+function escaparHtmlPopup(txt) {
+  const d = document.createElement("div");
+  d.textContent = txt == null ? "" : String(txt);
+  return d.innerHTML;
 }
 
 // ---------- Pronostico de 7 dias ----------

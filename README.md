@@ -203,6 +203,19 @@ Rama: main  ·  Carpeta: /(root)  ·  URL: https://brigidtoro.github.io/Preve-Co
 - [ ] Más municipios por departamento.
 - [ ] Historial de clima por ciudad.
 
+## 🔒 Seguridad
+
+El proyecto es 100% del lado del cliente, sin backend ni credenciales. Medidas aplicadas:
+
+- **HTTPS** en el sitio y en todas las APIs externas.
+- **Subresource Integrity (SRI)** en las librerías de CDN (Leaflet) con `integrity` + `crossorigin`.
+- **Saneamiento de entradas** (`escapar()`) contra XSS en todo texto de usuario o API.
+- **Sin claves ni secretos** en el repositorio (Open-Meteo no requiere API key).
+- **Sin dependencias instaladas** (sin `package.json` / `node_modules`).
+- **Alertas de Dependabot** activadas.
+
+Política completa y cómo reportar una vulnerabilidad: ver [`SECURITY.md`](SECURITY.md).
+
 ## 👩‍💻 Autora
 
 **Brigid Toro** — Desarrolladora, Colombia 🇨🇴

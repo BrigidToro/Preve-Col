@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Prevé-Col: sistema web de alertas tempranas por riesgo climático para cualquier municipio de Colombia. Datos de clima en tiempo real." />
   <title>Prevé-Col · Sistema de alertas tempranas por riesgo climático</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <link rel="stylesheet" href="style.css" />
   <script>
     // Aplica el tema guardado antes de pintar, para evitar parpadeo.
@@ -17,7 +18,8 @@
       document.documentElement.setAttribute("data-tema", t);
     })();
   </script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -82,10 +84,19 @@
       <div id="mapa" class="mapa"></div>
       <p id="mapa-estado" class="estado">Iniciando mapa...</p>
       <div class="leyenda">
-        <span><i class="punto verde"></i> Bajo</span>
+        <span><i class="punto verde"></i> Riesgo bajo</span>
         <span><i class="punto amarillo"></i> Medio</span>
         <span><i class="punto rojo"></i> Alto</span>
       </div>
+      <div class="leyenda">
+        <span><i class="punto" style="background:#eaf2fb"></i> Seco</span>
+        <span><i class="punto" style="background:#4484c9"></i> Lluvia</span>
+        <span><i class="punto" style="background:#1f4e9c"></i> Mucha lluvia</span>
+        <span><i class="punto" style="background:#ffe08a"></i> Fresco</span>
+        <span><i class="punto" style="background:#ff7a45"></i> Calor</span>
+        <span><i class="punto" style="background:#e4572e"></i> Mucho calor</span>
+      </div>
+      <p class="estado">Al elegir un departamento o municipio, el mapa muestra su calor (halo) y su lluvia (círculo).</p>
     </section>
 
     <section class="bloque emergencias">
