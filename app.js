@@ -357,6 +357,9 @@ async function cargarMapa() {
     maxZoom: 12
   }).addTo(map);
 
+  // Capa de radar real (nubes/lluvia) de RainViewer, activable con un boton.
+  prepararRadar(map);
+
   const estado = document.getElementById("mapa-estado");
   estado.textContent = "Consultando el clima de los 32 departamentos...";
 
@@ -502,4 +505,71 @@ function escapar(txt) {
   return d.innerHTML;
 }
 
-window.addEventListener("DOMContentLoaded", iniciar);
+// ---------- Capa de radar real (RainViewer) ----------
+let capaRadar = null;
+let radarActivo = false;
+
+async function prepararRadar(map) {
+  const btn = document.getElementById("btn-radar");
+  if (!btn) return;
+
+  btn.addEventListener("click", async function () {
+    if (radarActivo) {
+      if (capaRadar) { map.removeLayer(capaRadar); capaRadar = null; }
+      radarActivo = false;
+      btn.classList.remove("activo");
+      btn.textContent = "Radar de nubes (satélite)";
+      return;
+    }
+    btn.textContent = "Cargando radar...";
+    try {
+      const resp = await fetch("https://api.rainviewer.com/public/weather-maps.json");
+      const meta = await resp.json();
+      const frames = (meta.radar && meta.radar.past) || [];
+      if (frames.length === 0) throw new Error("sin datos de radar");
+      const ultimo = frames[frames.length - 1]; // cuadro mas reciente
+      // Esquema de color 4 (nubes/lluvia), suavizado 1, sin snow.
+      const url = meta.host + ultimo.path + "/256/{z}/{x}/{y}/4/1_1.png";
+      capaRadar = L.tileLayer(url, {
+        opacity: 0.7, attribution: "Radar: RainViewer", maxZoom: 12
+      }).addTo(map);
+      radarActivo = true;
+      btn.classList.add("activo");
+      btn.textContent = "Ocultar radar de nubes";
+    } catch (e) {
+      btn.textContent = "Radar de nubes (satélite)";
+      alert("No se pudo cargar el radar en este momento. Intente de nuevo.");
+    }
+  });
+}
+
+// ---------- Botones para prender/apagar mis capas locales ----------
+function configurarCapas() {
+  const bCalor = document.getElementById("btn-calor");
+  const bLluvia = document.getElementById("btn-lluvia-capa");
+  if (bCalor) bCalor.addEventListener("click", function () {
+    toggleCapa(capaCalor, bCalor, "Calor");
+  });
+  if (bLluvia) bLluvia.addEventListener("click", function () {
+    toggleCapa(capaNubes, bLluvia, "Lluvia");
+  });
+}
+
+function toggleCapa(capa, btn, etiqueta) {
+  if (!MAPA || !capa) {
+    alert("Primero elija un municipio para ver sus capas de " + etiqueta.toLowerCase() + ".");
+    return;
+  }
+  if (MAPA.hasLayer(capa)) {
+    MAPA.removeLayer(capa);
+    btn.classList.remove("activo");
+  } else {
+    capa.addTo(MAPA);
+    btn.classList.add("activo");
+  }
+}
+
+window.addEventListener("DOMContentLoaded", function () {
+  iniciar();
+  configurarCapas();
+});

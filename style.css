@@ -345,3 +345,49 @@ footer .aviso { margin-top: 8px; font-size: 13px; opacity: 0.85; }
   letter-spacing: 1px;
 }
 .dia-prob { font-size: 12px; color: var(--azul); }
+
+/* Mapa con panel de capas al lado */
+.mapa-wrap { display: flex; gap: 12px; margin-top: 10px; align-items: stretch; }
+.mapa-wrap .mapa { flex: 1; margin-top: 0; }
+.capas-panel {
+  width: 190px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.capas-titulo {
+  font-family: var(--serif);
+  font-size: 18px;
+  color: var(--texto);
+  margin-bottom: 4px;
+}
+.capa-btn {
+  text-align: left;
+  background: transparent;
+  border: 1px solid var(--borde);
+  color: var(--texto);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: all 0.2s ease;
+}
+.capa-btn:hover { border-color: var(--salvia); }
+.capa-btn.activo {
+  background: var(--salvia);
+  color: #fff;
+  border-color: var(--salvia);
+}
+.capas-ayuda { font-size: 12px; color: var(--texto-suave); margin-top: 4px; line-height: 1.5; }
+
+/* En pantallas chicas, el panel va debajo del mapa */
+@media (max-width: 640px) {
+  .mapa-wrap { flex-direction: column; }
+  .capas-panel { width: 100%; }
+}

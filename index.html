@@ -81,7 +81,16 @@
     <section class="bloque">
       <h2>Mapa nacional de riesgo (hoy)</h2>
       <p>Riesgo por precipitación en un municipio de cada departamento. Toque un punto para ver el detalle.</p>
-      <div id="mapa" class="mapa"></div>
+      <div class="mapa-wrap">
+        <div id="mapa" class="mapa"></div>
+        <aside class="capas-panel">
+          <p class="capas-titulo">Capas</p>
+          <button id="btn-radar" type="button" class="capa-btn">Radar de nubes (satélite)</button>
+          <button id="btn-lluvia-capa" type="button" class="capa-btn">Posibilidad de lluvia</button>
+          <button id="btn-calor" type="button" class="capa-btn">Mapa de calor</button>
+          <p class="capas-ayuda">Elija un municipio y active una capa. El radar muestra nubes reales conectadas a estaciones meteorológicas (RainViewer).</p>
+        </aside>
+      </div>
       <p id="mapa-estado" class="estado">Iniciando mapa...</p>
       <div class="leyenda">
         <span><i class="punto verde"></i> Riesgo bajo</span>
