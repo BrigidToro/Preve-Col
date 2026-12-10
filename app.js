@@ -582,6 +582,21 @@ function configurarCapas() {
     if (MAPA) MAPA.flyToBounds(LIMITES_COLOMBIA, { duration: 1.2 });
   });
 
+  const bNubes = document.getElementById("btn-nubes-pais");
+  if (bNubes) bNubes.addEventListener("click", function () {
+    if (MAPA) cargarNubesPais(MAPA, bNubes).catch(() => {});
+  });
+
+  const bSismos = document.getElementById("btn-sismos");
+  if (bSismos) bSismos.addEventListener("click", function () {
+    if (MAPA) cargarSismos(MAPA, bSismos).catch(() => {});
+  });
+
+  const bDesliz = document.getElementById("btn-deslizamientos");
+  if (bDesliz) bDesliz.addEventListener("click", function () {
+    if (MAPA) cargarDeslizamientos(MAPA, bDesliz).catch(() => {});
+  });
+
   const bCalor = document.getElementById("btn-calor");
   const bLluvia = document.getElementById("btn-lluvia-capa");
   if (bCalor) bCalor.addEventListener("click", function () {
@@ -604,6 +619,144 @@ function toggleCapa(capa, btn, etiqueta) {
     capa.addTo(MAPA);
     btn.classList.add("activo");
   }
+}
+
+// ====================================================================
+//  CAPAS NACIONALES: nubes (malla), terremotos (USGS) y deslizamientos
+// ====================================================================
+
+let capaNubesPais = null;
+let capaSismos = null;
+let capaDeslizamientos = null;
+
+// --- 1) NUBES en todo Colombia: malla de puntos coloreada por nubosidad real ---
+// Rejilla cada ~0.8 grados sobre el territorio continental de Colombia.
+function generarRejilla() {
+  const puntos = [];
+  for (let lat = -3.5; lat <= 12.5; lat += 0.8) {
+    for (let lon = -78.5; lon <= -67.5; lon += 0.8) {
+      puntos.push([lat, lon]);
+    }
+  }
+  return puntos;
+}
+
+async function cargarNubesPais(map, btn) {
+  if (capaNubesPais) { // ya existe -> alternar
+    if (map.hasLayer(capaNubesPais)) { map.removeLayer(capaNubesPais); btn.classList.remove("activo"); }
+    else { capaNubesPais.addTo(map); btn.classList.add("activo"); }
+    return;
+  }
+  btn.textContent = "Cargando nubes...";
+  const rejilla = generarRejilla();
+  const grupo = L.layerGroup();
+
+  // Open-Meteo admite varias coordenadas en una sola peticion (separadas por coma).
+  const lats = rejilla.map(p => p[0].toFixed(2)).join(",");
+  const lons = rejilla.map(p => p[1].toFixed(2)).join(",");
+  try {
+    const url = FORECAST_URL + "?latitude=" + lats + "&longitude=" + lons +
+      "&current=cloud_cover,precipitation&timezone=America%2FBogota";
+    const resp = await fetch(url);
+    const data = await resp.json();
+    const arr = Array.isArray(data) ? data : [data];
+    arr.forEach(function (d, i) {
+      const cc = d.current ? d.current.cloud_cover : null;
+      const pr = d.current ? d.current.precipitation : 0;
+      if (cc == null) return;
+      // Color: claro = despejado, gris/azul = nublado/lluvia.
+      const opad = 0.12 + (cc / 100) * 0.5;
+      const color = pr > 0.3 ? "#3f6fb0" : "#9fb0c3";
+      L.rectangle(
+        [[rejilla[i][0] - 0.4, rejilla[i][1] - 0.4], [rejilla[i][0] + 0.4, rejilla[i][1] + 0.4]],
+        { stroke: false, fillColor: color, fillOpacity: opad }
+      ).bindPopup("Nubosidad: " + Math.round(cc) + "%" + (pr > 0 ? "<br>Lluvia: " + pr + " mm" : "")).addTo(grupo);
+    });
+    capaNubesPais = grupo.addTo(map);
+    btn.classList.add("activo");
+    btn.textContent = "Nubes en todo Colombia";
+  } catch (e) {
+    btn.textContent = "Nubes en todo Colombia";
+  }
+}
+
+// --- 2) TERREMOTOS reales (USGS, ultimos 30 dias cerca de Colombia) ---
+async function cargarSismos(map, btn) {
+  if (capaSismos) {
+    if (map.hasLayer(capaSismos)) { map.removeLayer(capaSismos); btn.classList.remove("activo"); }
+    else { capaSismos.addTo(map); btn.classList.add("activo"); }
+    return;
+  }
+  btn.textContent = "Cargando sismos...";
+  const desde = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const url = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson" +
+    "&starttime=" + desde + "&minlatitude=-5&maxlatitude=13.5" +
+    "&minlongitude=-82&maxlongitude=-66&minmagnitude=2.5&orderby=time&limit=200";
+  try {
+    const resp = await fetch(url);
+    const data = await resp.json();
+    const grupo = L.layerGroup();
+    (data.features || []).forEach(function (f) {
+      const c = f.geometry.coordinates; // [lon, lat, prof]
+      const mag = f.properties.mag;
+      const r = Math.max(4, mag * 2.5);
+      const color = mag >= 5 ? "#8e1b1b" : mag >= 4 ? "#d4572a" : "#e0a500";
+      L.circleMarker([c[1], c[0]], {
+        radius: r, color: "#fff", weight: 1, fillColor: color, fillOpacity: 0.75
+      }).bindPopup(
+        "<b>Sismo M " + mag + "</b><br>" + escaparHtmlPopup(f.properties.place) +
+        "<br>Profundidad: " + c[2] + " km"
+      ).addTo(grupo);
+    });
+    capaSismos = grupo.addTo(map);
+    btn.classList.add("activo");
+    btn.textContent = "Terremotos (USGS, 30 días)";
+  } catch (e) {
+    btn.textContent = "Terremotos (USGS, 30 días)";
+  }
+}
+
+// --- 3) DESLIZAMIENTOS estimados por lluvia extrema en zonas montañosas ---
+// Nota honesta: es una ESTIMACION por lluvia, no un sensor en vivo.
+const ZONAS_LADERA = [
+  ["Medellín y Valle de Aburrá", 6.244, -75.581], ["Manizales", 5.070, -75.520],
+  ["Bucaramanga", 7.120, -73.126], ["Pasto", 1.214, -77.278], ["Mocoa", 1.150, -76.647],
+  ["Popayán", 2.444, -76.614], ["Quibdó", 5.694, -76.658], ["Ibagué", 4.439, -75.232],
+  ["Pereira", 4.814, -75.695], ["Cúcuta", 7.894, -72.504], ["Dosquebradas", 4.838, -75.676]
+];
+
+async function cargarDeslizamientos(map, btn) {
+  if (capaDeslizamientos) {
+    if (map.hasLayer(capaDeslizamientos)) { map.removeLayer(capaDeslizamientos); btn.classList.remove("activo"); }
+    else { capaDeslizamientos.addTo(map); btn.classList.add("activo"); }
+    return;
+  }
+  btn.textContent = "Analizando laderas...";
+  const grupo = L.layerGroup();
+  for (const [nombre, lat, lon] of ZONAS_LADERA) {
+    try {
+      const url = FORECAST_URL + "?latitude=" + lat + "&longitude=" + lon +
+        "&daily=precipitation_sum&forecast_days=1&timezone=America%2FBogota";
+      const resp = await fetch(url);
+      const data = await resp.json();
+      const lluvia = (data.daily && data.daily.precipitation_sum) ? data.daily.precipitation_sum[0] : 0;
+      // Solo marca si hay lluvia relevante en zona de ladera.
+      if (lluvia < 5) continue;
+      const nivel = lluvia >= 20 ? "alto" : "medio";
+      const color = nivel === "alto" ? "#6b3410" : "#b8742e";
+      L.circle([lat, lon], {
+        radius: 15000, color: color, weight: 2, dashArray: "6 6",
+        fillColor: color, fillOpacity: 0.2
+      }).bindPopup(
+        "<b>Riesgo de deslizamiento: " + (nivel === "alto" ? "ALTO" : "medio") + "</b><br>" +
+        nombre + "<br>Lluvia hoy: " + lluvia.toFixed(1) + " mm<br>" +
+        "<i>Estimación por lluvia en zona de ladera.</i>"
+      ).addTo(grupo);
+    } catch (e) { /* omite */ }
+  }
+  capaDeslizamientos = grupo.addTo(map);
+  btn.classList.add("activo");
+  btn.textContent = "Posibles deslizamientos";
 }
 
 window.addEventListener("DOMContentLoaded", function () {
