@@ -28,12 +28,28 @@
     </section>
 
     <section class="bloque buscador">
-      <h2>🔎 Mira la alerta de tu departamento</h2>
-      <p>Elige tu departamento y verás el aviso del día:</p>
+      <h2>🔎 Mira el clima real de tu ciudad</h2>
+      <p>Primero elige tu departamento, luego tu ciudad:</p>
       <select id="depto" class="selector">
         <option value="">— Elige tu departamento —</option>
       </select>
+      <select id="ciudad" class="selector" disabled>
+        <option value="">— Elige tu ciudad —</option>
+      </select>
       <div id="alerta" class="caja-alerta" style="display:none"></div>
+    </section>
+
+    <section class="bloque reportes">
+      <h2>📢 Reporta un peligro</h2>
+      <p>¿Viste algo peligroso? Avisa a los demás:</p>
+      <form id="form-reporte" class="form-reporte">
+        <input id="r-lugar" type="text" placeholder="¿Dónde? (ej: Barrio San José, Cali)" maxlength="60" required />
+        <textarea id="r-texto" placeholder="¿Qué viste? (ej: El río está muy crecido)" maxlength="200" required></textarea>
+        <button type="submit" class="boton">Enviar reporte</button>
+      </form>
+      <h3 class="titulo-lista">Reportes recientes</h3>
+      <div id="lista-reportes"></div>
+      <p class="nota-reportes">Los reportes se guardan solo en este dispositivo.</p>
     </section>
 
     <section class="bloque">

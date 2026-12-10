@@ -124,3 +124,58 @@ footer a:hover { text-decoration: underline; }
   color: inherit;
   text-decoration: underline;
 }
+
+/* Segundo selector separado */
+#ciudad { margin-top: 10px; }
+.selector:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Fuente del clima */
+.caja-alerta .alerta-fuente {
+  margin-top: 10px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+/* Formulario de reportes */
+.form-reporte { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.form-reporte input,
+.form-reporte textarea {
+  padding: 12px 14px;
+  font-size: 16px;
+  border: 2px solid #cdd9ee;
+  border-radius: 10px;
+  font-family: inherit;
+  color: var(--texto);
+  background: var(--blanco);
+}
+.form-reporte textarea { min-height: 70px; resize: vertical; }
+.form-reporte input:focus,
+.form-reporte textarea:focus { outline: 3px solid var(--amarillo); border-color: var(--azul); }
+
+.boton {
+  background: var(--azul);
+  color: var(--blanco);
+  border: none;
+  padding: 13px;
+  font-size: 17px;
+  font-weight: bold;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.boton:hover { background: var(--azul-oscuro); }
+
+/* Lista de reportes */
+.titulo-lista { color: var(--azul-oscuro); margin: 22px 0 10px; font-size: 20px; }
+.reporte {
+  background: var(--fondo);
+  border-left: 5px solid var(--amarillo);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.reporte .r-lugar { font-weight: bold; color: var(--azul-oscuro); }
+.reporte .r-texto { margin: 4px 0; }
+.reporte .r-fecha { font-size: 13px; opacity: 0.7; }
+.vacio { opacity: 0.7; font-style: italic; }
+.nota-reportes { font-size: 13px; opacity: 0.7; margin-top: 12px; }
