@@ -384,12 +384,14 @@ async function cargarMapa() {
   // Encuadra TODO Colombia al abrir.
   map.fitBounds(LIMITES_COLOMBIA);
 
+  // Satelite GOES: nubes reales de todo Colombia, se enciende solo.
+  prepararSatelite(map);
+
   // Radar RainViewer (activable; cubre solo donde hay radar).
   prepararRadar(map);
 
-  // Capa de LLUVIA por malla sobre TODO Colombia: se enciende sola al abrir.
-  const btnNubes = document.getElementById("btn-nubes-pais");
-  if (btnNubes) cargarNubesPais(map, btnNubes).catch(() => {});
+  // La malla de intensidad de lluvia queda disponible por su boton (no se enciende sola,
+  // para no tapar la imagen de satelite).
 
   const estado = document.getElementById("mapa-estado");
   estado.textContent = "Consultando el clima de los 32 departamentos...";
@@ -534,6 +536,58 @@ function escapar(txt) {
   const d = document.createElement("div");
   d.textContent = txt == null ? "" : String(txt);
   return d.innerHTML;
+}
+
+// ---------- Capa de SATELITE real GOES-19 (nubes como se ven desde el espacio) ----------
+let capaSatelite = null;
+let sateliteActivo = false;
+let tempSatelite = null;
+const SAT_PRODUCTO = "G19-ABI-FD-geo-color";
+
+async function prepararSatelite(map) {
+  const btn = document.getElementById("btn-satelite");
+  if (!btn) return;
+  // Se enciende solo al abrir, para ver las nubes reales de todo Colombia.
+  activarSatelite(map, btn).catch(() => {});
+  btn.addEventListener("click", function () {
+    if (sateliteActivo) {
+      if (capaSatelite) { map.removeLayer(capaSatelite); capaSatelite = null; }
+      if (tempSatelite) { clearInterval(tempSatelite); tempSatelite = null; }
+      sateliteActivo = false;
+      btn.classList.remove("activo");
+      btn.textContent = "Satélite de nubes (GOES)";
+    } else {
+      activarSatelite(map, btn).catch(() => {});
+    }
+  });
+}
+
+async function activarSatelite(map, btn) {
+  btn.textContent = "Cargando satélite...";
+  try {
+    const meta = await (await fetch(
+      "https://realearth.ssec.wisc.edu/api/latest?products=" + SAT_PRODUCTO)).json();
+    const fecha = meta[SAT_PRODUCTO]; // ej. 20261211.002020
+    const url = "https://realearth.ssec.wisc.edu/tiles/" + SAT_PRODUCTO +
+      "/" + fecha + "/{z}/{x}/{y}.png";
+    const nueva = L.tileLayer(url, {
+      opacity: 0.8, maxZoom: 10, attribution: "Satélite: GOES-19 / SSEC Wisconsin"
+    }).addTo(map);
+    const anterior = capaSatelite;
+    capaSatelite = nueva;
+    if (anterior) map.removeLayer(anterior);
+    sateliteActivo = true;
+    btn.classList.add("activo");
+    btn.textContent = "Ocultar satélite de nubes";
+    // Se actualiza solo cada 10 minutos (GOES toma imagen nueva seguido).
+    if (!tempSatelite) {
+      tempSatelite = setInterval(function () {
+        if (sateliteActivo) activarSatelite(map, btn).catch(() => {});
+      }, 10 * 60 * 1000);
+    }
+  } catch (e) {
+    btn.textContent = "Satélite de nubes (GOES)";
+  }
 }
 
 // ---------- Capa de radar real (RainViewer) ----------
