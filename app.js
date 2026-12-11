@@ -655,6 +655,57 @@ function colorIntensidadLluvia(mm) {
   return "#8e1b8e";                    // torrencial - violeta
 }
 
+// Palabra para la intensidad de lluvia.
+function intensidadTexto(mm) {
+  if (mm <= 0)   return "sin lluvia";
+  if (mm < 0.5)  return "muy ligera";
+  if (mm < 2)    return "ligera";
+  if (mm < 5)    return "moderada";
+  if (mm < 10)   return "fuerte";
+  if (mm < 20)   return "muy fuerte";
+  return "torrencial";
+}
+
+// Contenido del popup de una celda: estado ahora + boton "cuando llueve".
+function textoCelda(lat, lon, pr, cc) {
+  const id = "cel_" + String(lat).replace(/[.\-]/g, "") + "_" + String(lon).replace(/[.\-]/g, "");
+  const ahora = pr > 0
+    ? "Lloviendo " + intensidadTexto(pr) + " (" + pr.toFixed(1) + " mm/h)"
+    : "Nublado " + Math.round(cc) + "%, sin lluvia";
+  // El boton consulta las proximas horas de ESA celda al tocarlo.
+  return "<b>Estado:</b> " + ahora +
+    '<br><button onclick="verProximaLluvia(' + lat + ',' + lon + ',\'' + id + '\')" ' +
+    'style="margin-top:6px;cursor:pointer">¿Cuándo va a llover?</button>' +
+    '<div id="' + id + '" style="margin-top:4px"></div>';
+}
+
+// Consulta las proximas 12 horas y dice cuando empieza la lluvia y su fuerza.
+async function verProximaLluvia(lat, lon, id) {
+  const caja = document.getElementById(id);
+  if (caja) caja.textContent = "Consultando...";
+  try {
+    const url = FORECAST_URL + "?latitude=" + lat + "&longitude=" + lon +
+      "&hourly=precipitation&forecast_hours=12&timezone=America%2FBogota";
+    const resp = await fetch(url);
+    const d = await resp.json();
+    const horas = d.hourly.time;
+    const mm = d.hourly.precipitation;
+    let msg = "En las próximas 12 h no se espera lluvia. ☀️";
+    for (let i = 0; i < mm.length; i++) {
+      if (mm[i] >= 0.2) {
+        const hh = horas[i].slice(11, 16);
+        msg = "Llueve hacia las <b>" + hh + "</b> (" + intensidadTexto(mm[i]) + ", " + mm[i].toFixed(1) + " mm).";
+        break;
+      }
+    }
+    if (caja) caja.innerHTML = msg;
+  } catch (e) {
+    if (caja) caja.textContent = "No se pudo consultar.";
+  }
+}
+// Expone la funcion para el onclick del popup.
+window.verProximaLluvia = verProximaLluvia;
+
 let nubesEncendidas = false;
 let temporizadorNubes = null;
 
@@ -699,12 +750,15 @@ async function dibujarNubesPais(map, btn) {
         const pr = cur.precipitation || 0;
         const cc = cur.cloud_cover || 0;
 
-        // 1) NUBES: celda gris segun nubosidad, en TODO el pais (aunque no llueva).
-        if (cc >= 20) {
+        // SOL: si hay pocas nubes (< 40%), NO se pinta nada (cielo despejado).
+        if (cc < 40 && pr <= 0) return;
+
+        // 1) NUBES: celda gris segun nubosidad (solo si esta nublado).
+        if (cc >= 40) {
           L.rectangle([[p[0] - h, p[1] - h], [p[0] + h, p[1] + h]], {
-            stroke: false, fillColor: "#9aa4ad",
-            fillOpacity: 0.10 + (cc / 100) * 0.35
-          }).bindPopup("Nubosidad: " + Math.round(cc) + "%").addTo(grupo);
+            stroke: false, fillColor: "#8e98a2",
+            fillOpacity: 0.12 + (cc / 100) * 0.38
+          }).bindPopup(textoCelda(p[0], p[1], pr, cc)).addTo(grupo);
         }
         // 2) LLUVIA: mancha de color encima, donde llueve.
         const color = colorIntensidadLluvia(pr);
@@ -713,7 +767,7 @@ async function dibujarNubesPais(map, btn) {
           L.circle([p[0], p[1]], {
             radius: radio, stroke: false, fillColor: color,
             fillOpacity: 0.45 + Math.min(pr, 20) / 20 * 0.35
-          }).bindPopup("Lluvia: " + pr.toFixed(1) + " mm/h · Nubes: " + Math.round(cc) + "%").addTo(grupo);
+          }).bindPopup(textoCelda(p[0], p[1], pr, cc)).addTo(grupo);
         }
       });
     }
