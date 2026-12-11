@@ -368,7 +368,23 @@ const PUNTOS_MAPA = [
 let mapaCargado = false;
 let MAPA = null;            // instancia Leaflet, accesible desde geolocalizacion
 let marcadorUsuario = null; // marcador de "mi ubicacion"
+let baseClaro = null;       // mapa base normal
+let baseOscuro = null;      // mapa base oscuro (resalta nubes del satelite)
 const LIMITES_COLOMBIA = L.latLngBounds([-4.3, -79.1], [13.5, -66.8]);
+
+// Cambia el fondo del mapa segun si el satelite esta encendido.
+function fondoOscuro(activar) {
+  if (!MAPA || !baseClaro || !baseOscuro) return;
+  if (activar) {
+    if (MAPA.hasLayer(baseClaro)) MAPA.removeLayer(baseClaro);
+    if (!MAPA.hasLayer(baseOscuro)) baseOscuro.addTo(MAPA);
+    baseOscuro.bringToBack();
+  } else {
+    if (MAPA.hasLayer(baseOscuro)) MAPA.removeLayer(baseOscuro);
+    if (!MAPA.hasLayer(baseClaro)) baseClaro.addTo(MAPA);
+    baseClaro.bringToBack();
+  }
+}
 
 async function cargarMapa() {
   if (mapaCargado) return;
@@ -376,10 +392,15 @@ async function cargarMapa() {
 
   const map = L.map("mapa");
   MAPA = map;
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap",
-    maxZoom: 12
-  }).addTo(map);
+  // Mapa base claro (normal) y mapa base oscuro (para resaltar las nubes del satelite).
+  baseClaro = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap", maxZoom: 12
+  });
+  baseOscuro = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    attribution: "&copy; OpenStreetMap, &copy; CARTO", maxZoom: 12
+  });
+  // Arranca en oscuro porque el satelite se enciende solo (nubes blancas resaltan).
+  baseOscuro.addTo(map);
 
   // Encuadra TODO Colombia al abrir.
   map.fitBounds(LIMITES_COLOMBIA);
@@ -408,12 +429,13 @@ async function cargarMapa() {
       const nivel = lluvia >= 20 ? "alto" : lluvia >= 5 ? "medio" : "bajo";
       const color = nivel === "alto" ? "#b23b1e" : nivel === "medio" ? "#b8860b" : "#2f7d46";
 
-      L.circleMarker([lat, lon], {
-        radius: 8, color: "#fff", weight: 1.5, fillColor: color, fillOpacity: 0.9
+      const marcador = L.circleMarker([lat, lon], {
+        radius: 7, color: "#fff", weight: 2, fillColor: color, fillOpacity: 0.95, pane: "markerPane"
       }).addTo(map).bindPopup(
         "<b>" + nombre + "</b><br>" + NIVELES[nivel].titulo +
         "<br>Lluvia hoy: " + lluvia.toFixed(1) + " mm"
       );
+      marcador.bringToFront();
     } catch (e) { /* omite un punto que falle */ }
     hechos++;
     estado.textContent = "Cargando alertas del mapa (" + hechos + "/" + PUNTOS_MAPA.length + ")...";
@@ -554,6 +576,7 @@ async function prepararSatelite(map) {
       if (capaSatelite) { map.removeLayer(capaSatelite); capaSatelite = null; }
       if (tempSatelite) { clearInterval(tempSatelite); tempSatelite = null; }
       sateliteActivo = false;
+      fondoOscuro(false); // vuelve el mapa claro normal
       btn.classList.remove("activo");
       btn.textContent = "Satélite de nubes (GOES)";
     } else {
@@ -570,13 +593,15 @@ async function activarSatelite(map, btn) {
     const url = "https://realearth.ssec.wisc.edu/tiles/" + SAT_PRODUCTO +
       "/{z}/{x}/{y}.png?_=" + Date.now();
     const nueva = L.tileLayer(url, {
-      opacity: 0.85, maxNativeZoom: 8, maxZoom: 12,
+      opacity: 1, maxNativeZoom: 8, maxZoom: 12,
       attribution: "Satélite: GOES-19 / SSEC Wisconsin"
     }).addTo(map);
+    nueva.bringToFront();
     const anterior = capaSatelite;
     capaSatelite = nueva;
     if (anterior) map.removeLayer(anterior);
     sateliteActivo = true;
+    fondoOscuro(true); // fondo oscuro para que las nubes blancas resalten
     btn.classList.add("activo");
     btn.textContent = "Ocultar satélite de nubes";
     // Se actualiza solo cada 10 minutos recargando la capa.
