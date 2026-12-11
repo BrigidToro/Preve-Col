@@ -679,8 +679,9 @@ function configurarCapas() {
 
   const bCalor = document.getElementById("btn-calor");
   const bLluvia = document.getElementById("btn-lluvia-capa");
+  // El boton de calor ahora muestra el MAPA DE CALOR de todo Colombia.
   if (bCalor) bCalor.addEventListener("click", function () {
-    toggleCapa(capaCalor, bCalor, "Calor");
+    if (MAPA) cargarCalorPais(MAPA, bCalor).catch(() => {});
   });
   if (bLluvia) bLluvia.addEventListener("click", function () {
     toggleCapa(capaNubes, bLluvia, "Lluvia");
@@ -708,6 +709,99 @@ function toggleCapa(capa, btn, etiqueta) {
 let capaNubesPais = null;
 let capaSismos = null;
 let capaDeslizamientos = null;
+let capaCalorPais = null;
+let calorEncendido = false;
+let tempCalor = null;
+
+// Color por temperatura, estilo mapa del tiempo (amarillo -> rojo).
+function colorTemperatura(t) {
+  if (t == null) return "#cccccc";
+  if (t < 8)   return "#4a90d9";   // muy frio - azul
+  if (t < 14)  return "#8fc9e8";   // frio - celeste
+  if (t < 18)  return "#fdf3b0";   // fresco - amarillo claro
+  if (t < 22)  return "#fbdc6b";   // templado - amarillo
+  if (t < 26)  return "#f6a04d";   // calido - naranja
+  if (t < 30)  return "#ef6f45";   // caliente - naranja fuerte
+  if (t < 34)  return "#e23b3b";   // muy caliente - rojo
+  return "#b52b2b";                 // extremo - rojo oscuro
+}
+
+// Ciudades con etiqueta de temperatura sobre el mapa de calor.
+const CIUDADES_ETIQUETA = [
+  ["Bogotá", 4.711, -74.072], ["Medellín", 6.244, -75.581], ["Cali", 3.452, -76.532],
+  ["Barranquilla", 10.968, -74.781], ["Cartagena", 10.391, -75.479], ["Cúcuta", 7.894, -72.504],
+  ["Bucaramanga", 7.120, -73.126], ["Pereira", 4.814, -75.695], ["Santa Marta", 11.241, -74.199],
+  ["Villavicencio", 4.142, -73.629], ["Montería", 8.748, -75.881], ["Pasto", 1.214, -77.278],
+  ["Manizales", 5.070, -75.520], ["Ibagué", 4.439, -75.232], ["Neiva", 2.936, -75.280],
+  ["Leticia", -4.215, -69.941], ["Yopal", 5.338, -72.395], ["Arauca", 7.084, -70.759]
+];
+
+async function cargarCalorPais(map, btn) {
+  if (calorEncendido) {
+    if (capaCalorPais) { map.removeLayer(capaCalorPais); capaCalorPais = null; }
+    if (tempCalor) { clearInterval(tempCalor); tempCalor = null; }
+    calorEncendido = false;
+    btn.classList.remove("activo");
+    btn.textContent = "Mapa de calor (todo Colombia)";
+    return;
+  }
+  calorEncendido = true;
+  btn.classList.add("activo");
+  await dibujarCalorPais(map, btn);
+  tempCalor = setInterval(function () {
+    if (calorEncendido) dibujarCalorPais(map, btn).catch(() => {});
+  }, 10 * 60 * 1000);
+}
+
+async function dibujarCalorPais(map, btn) {
+  const rejilla = generarRejilla();
+  const h = PASO_REJILLA / 2;
+  const grupo = L.layerGroup();
+  try {
+    const LOTE = 200;
+    for (let i = 0; i < rejilla.length; i += LOTE) {
+      const trozo = rejilla.slice(i, i + LOTE);
+      const lats = trozo.map(p => p[0].toFixed(2)).join(",");
+      const lons = trozo.map(p => p[1].toFixed(2)).join(",");
+      const url = FORECAST_URL + "?latitude=" + lats + "&longitude=" + lons +
+        "&current=temperature_2m&timezone=America%2FBogota";
+      const resp = await fetch(url);
+      const data = await resp.json();
+      const arr = Array.isArray(data) ? data : [data];
+      arr.forEach(function (d, j) {
+        const p = trozo[j];
+        const t = d.current ? d.current.temperature_2m : null;
+        if (t == null) return;
+        L.rectangle([[p[0] - h, p[1] - h], [p[0] + h, p[1] + h]], {
+          stroke: false, fillColor: colorTemperatura(t), fillOpacity: 0.55
+        }).bindPopup(Math.round(t) + " °C").addTo(grupo);
+      });
+    }
+    // Etiquetas de ciudades con su temperatura real.
+    const latsC = CIUDADES_ETIQUETA.map(c => c[1]).join(",");
+    const lonsC = CIUDADES_ETIQUETA.map(c => c[2]).join(",");
+    const rc = await (await fetch(FORECAST_URL + "?latitude=" + latsC +
+      "&longitude=" + lonsC + "&current=temperature_2m&timezone=America%2FBogota")).json();
+    const arrC = Array.isArray(rc) ? rc : [rc];
+    CIUDADES_ETIQUETA.forEach(function (c, i) {
+      const t = arrC[i] && arrC[i].current ? Math.round(arrC[i].current.temperature_2m) : "?";
+      L.marker([c[1], c[2]], {
+        icon: L.divIcon({
+          className: "etiqueta-temp",
+          html: '<span class="et-ciudad">' + c[0] + '</span><span class="et-grados">' + t + '°</span>',
+          iconSize: [0, 0]
+        })
+      }).addTo(grupo);
+    });
+
+    const anterior = capaCalorPais;
+    capaCalorPais = grupo.addTo(map);
+    if (anterior) map.removeLayer(anterior);
+    btn.textContent = "Mapa de calor (actualiza 10 min)";
+  } catch (e) {
+    btn.textContent = "Mapa de calor (reintentar)";
+  }
+}
 
 // --- 1) LLUVIA en todo Colombia: malla densa coloreada por INTENSIDAD de lluvia ---
 // Open-Meteo da lluvia en cualquier punto, asi que cubre TODO el pais (sin huecos

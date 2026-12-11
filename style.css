@@ -398,3 +398,12 @@ footer .aviso { margin-top: 8px; font-size: 13px; opacity: 0.85; }
 .leyenda-lluvia { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 12px; color: var(--texto-suave); }
 .leyenda-lluvia span { display: flex; align-items: center; gap: 6px; }
 .leyenda-lluvia i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+
+/* Etiquetas de temperatura en el mapa de calor */
+.etiqueta-temp {
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(255,255,255,0.9), 0 0 2px rgba(255,255,255,0.9);
+  pointer-events: none;
+}
+.etiqueta-temp .et-ciudad { font-size: 11px; color: #1b2a3a; font-weight: 600; margin-right: 3px; }
+.etiqueta-temp .et-grados { font-size: 14px; color: #b52b2b; font-weight: 800; }
