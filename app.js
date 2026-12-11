@@ -565,13 +565,13 @@ async function prepararSatelite(map) {
 async function activarSatelite(map, btn) {
   btn.textContent = "Cargando satélite...";
   try {
-    const meta = await (await fetch(
-      "https://realearth.ssec.wisc.edu/api/latest?products=" + SAT_PRODUCTO)).json();
-    const fecha = meta[SAT_PRODUCTO]; // ej. 20261211.002020
+    // URL SIN fecha: RealEarth sirve siempre la imagen mas reciente.
+    // El parametro ?_ fuerza a no usar cache del navegador al refrescar.
     const url = "https://realearth.ssec.wisc.edu/tiles/" + SAT_PRODUCTO +
-      "/" + fecha + "/{z}/{x}/{y}.png";
+      "/{z}/{x}/{y}.png?_=" + Date.now();
     const nueva = L.tileLayer(url, {
-      opacity: 0.8, maxZoom: 10, attribution: "Satélite: GOES-19 / SSEC Wisconsin"
+      opacity: 0.85, maxNativeZoom: 8, maxZoom: 12,
+      attribution: "Satélite: GOES-19 / SSEC Wisconsin"
     }).addTo(map);
     const anterior = capaSatelite;
     capaSatelite = nueva;
@@ -579,7 +579,7 @@ async function activarSatelite(map, btn) {
     sateliteActivo = true;
     btn.classList.add("activo");
     btn.textContent = "Ocultar satélite de nubes";
-    // Se actualiza solo cada 10 minutos (GOES toma imagen nueva seguido).
+    // Se actualiza solo cada 10 minutos recargando la capa.
     if (!tempSatelite) {
       tempSatelite = setInterval(function () {
         if (sateliteActivo) activarSatelite(map, btn).catch(() => {});
