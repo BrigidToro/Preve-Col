@@ -7,20 +7,18 @@
   <title>Prevé-Col · Sistema de alertas tempranas por riesgo climático</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="style.css?v=20261210g" />
+  <link rel="stylesheet" href="style.css?v=20261210h" />
   <script>
     // Aplica el tema guardado antes de pintar, para evitar parpadeo.
     (function () {
-      var t = localStorage.getItem("preve_tema");
-      if (!t) {
-        t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
-      }
+      // Por defecto claro (estilo institucional); respeta lo que el usuario eligio.
+      var t = localStorage.getItem("preve_tema") || "claro";
       document.documentElement.setAttribute("data-tema", t);
     })();
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-  <script src="app.js?v=20261210g" defer></script>
+  <script src="app.js?v=20261210h" defer></script>
 </head>
 <body>
 
