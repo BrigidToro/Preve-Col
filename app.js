@@ -655,18 +655,33 @@ function colorIntensidadLluvia(mm) {
   return "#8e1b8e";                    // torrencial - violeta
 }
 
+let nubesEncendidas = false;
+let temporizadorNubes = null;
+
+// Alterna la capa con el boton; arranca/detiene el refresco automatico.
 async function cargarNubesPais(map, btn) {
-  if (capaNubesPais) { // ya existe -> alternar
-    if (map.hasLayer(capaNubesPais)) { map.removeLayer(capaNubesPais); btn.classList.remove("activo"); }
-    else { capaNubesPais.addTo(map); btn.classList.add("activo"); }
+  if (nubesEncendidas) {
+    if (capaNubesPais) { map.removeLayer(capaNubesPais); capaNubesPais = null; }
+    if (temporizadorNubes) { clearInterval(temporizadorNubes); temporizadorNubes = null; }
+    nubesEncendidas = false;
+    btn.classList.remove("activo");
+    btn.textContent = "Nubes y lluvia (todo Colombia)";
     return;
   }
-  btn.textContent = "Cargando lluvia...";
-  const rejilla = generarRejilla();
-  const grupo = L.layerGroup();
-  const h = PASO_REJILLA / 2;
+  nubesEncendidas = true;
+  btn.classList.add("activo");
+  await dibujarNubesPais(map, btn);
+  // Se actualiza sola cada 10 minutos.
+  temporizadorNubes = setInterval(function () {
+    dibujarNubesPais(map, btn).catch(() => {});
+  }, 10 * 60 * 1000);
+}
 
-  // Open-Meteo admite muchas coordenadas en una peticion (en lotes por si son demasiadas).
+// Dibuja (o redibuja) la malla de nubes y lluvia sobre todo Colombia.
+async function dibujarNubesPais(map, btn) {
+  const rejilla = generarRejilla();
+  const h = PASO_REJILLA / 2;
+  const grupo = L.layerGroup();
   try {
     const LOTE = 200;
     for (let i = 0; i < rejilla.length; i += LOTE) {
@@ -682,22 +697,33 @@ async function cargarNubesPais(map, btn) {
         const p = trozo[j];
         const cur = d.current || {};
         const pr = cur.precipitation || 0;
+        const cc = cur.cloud_cover || 0;
+
+        // 1) NUBES: celda gris segun nubosidad, en TODO el pais (aunque no llueva).
+        if (cc >= 20) {
+          L.rectangle([[p[0] - h, p[1] - h], [p[0] + h, p[1] + h]], {
+            stroke: false, fillColor: "#9aa4ad",
+            fillOpacity: 0.10 + (cc / 100) * 0.35
+          }).bindPopup("Nubosidad: " + Math.round(cc) + "%").addTo(grupo);
+        }
+        // 2) LLUVIA: mancha de color encima, donde llueve.
         const color = colorIntensidadLluvia(pr);
-        if (!color) return; // solo se pinta donde LLUEVE (mas limpio)
-        // Circulo suave = mancha de lluvia (no un cuadro duro). Radio segun intensidad.
-        const radio = 28000 + Math.min(pr, 20) * 2500;
-        L.circle([p[0], p[1]], {
-          radius: radio, stroke: false, fillColor: color,
-          fillOpacity: 0.35 + Math.min(pr, 20) / 20 * 0.35
-        }).bindPopup("Lluvia: " + pr.toFixed(1) + " mm/h").addTo(grupo);
+        if (color) {
+          const radio = 26000 + Math.min(pr, 20) * 2500;
+          L.circle([p[0], p[1]], {
+            radius: radio, stroke: false, fillColor: color,
+            fillOpacity: 0.45 + Math.min(pr, 20) / 20 * 0.35
+          }).bindPopup("Lluvia: " + pr.toFixed(1) + " mm/h · Nubes: " + Math.round(cc) + "%").addTo(grupo);
+        }
       });
-      btn.textContent = "Cargando lluvia... " + Math.min(i + LOTE, rejilla.length) + "/" + rejilla.length;
     }
+    // Cambia la capa vieja por la nueva sin parpadeo.
+    const anterior = capaNubesPais;
     capaNubesPais = grupo.addTo(map);
-    btn.classList.add("activo");
-    btn.textContent = "Lluvia en todo Colombia";
+    if (anterior) map.removeLayer(anterior);
+    btn.textContent = "Nubes y lluvia (actualiza 10 min)";
   } catch (e) {
-    btn.textContent = "Lluvia en todo Colombia";
+    btn.textContent = "Nubes y lluvia (reintentar)";
   }
 }
 

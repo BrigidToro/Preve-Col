@@ -7,7 +7,7 @@
   <title>Prevé-Col · Sistema de alertas tempranas por riesgo climático</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="style.css?v=20261210b" />
+  <link rel="stylesheet" href="style.css?v=20261210c" />
   <script>
     // Aplica el tema guardado antes de pintar, para evitar parpadeo.
     (function () {
@@ -20,7 +20,7 @@
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
-  <script src="app.js?v=20261210b" defer></script>
+  <script src="app.js?v=20261210c" defer></script>
 </head>
 <body>
 
@@ -85,16 +85,17 @@
         <div id="mapa" class="mapa"></div>
         <aside class="capas-panel">
           <p class="capas-titulo">Capas</p>
-          <button id="btn-nubes-pais" type="button" class="capa-btn">Lluvia en todo Colombia</button>
+          <button id="btn-nubes-pais" type="button" class="capa-btn">Nubes y lluvia (todo Colombia)</button>
           <button id="btn-radar" type="button" class="capa-btn">Radar de lluvia (satélite)</button>
           <button id="btn-sismos" type="button" class="capa-btn">Terremotos (USGS, 30 días)</button>
           <button id="btn-deslizamientos" type="button" class="capa-btn">Posibles deslizamientos</button>
           <button id="btn-lluvia-capa" type="button" class="capa-btn">Posibilidad de lluvia</button>
           <button id="btn-calor" type="button" class="capa-btn">Mapa de calor</button>
           <button id="btn-pais" type="button" class="capa-btn">Ver todo Colombia</button>
-          <p class="capas-ayuda">La capa "Lluvia en todo Colombia" cubre el país completo con la intensidad real de lluvia (datos Open-Meteo). El radar RainViewer solo cubre donde hay radar.</p>
+          <p class="capas-ayuda">Cubre todo el país: gris = nubes (según nubosidad), colores = lluvia. Se actualiza sola cada 10 minutos.</p>
           <div class="leyenda-lluvia">
-            <span><i style="background:#4fb04f"></i> Ligera</span>
+            <span><i style="background:#9aa4ad"></i> Nubes</span>
+            <span><i style="background:#4fb04f"></i> Lluvia ligera</span>
             <span><i style="background:#f2d24b"></i> Moderada</span>
             <span><i style="background:#f0932b"></i> Fuerte</span>
             <span><i style="background:#e4572e"></i> Muy fuerte</span>
